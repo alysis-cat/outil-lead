@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>ZAURAK Leads — Saint-Georges-d'Orques</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">Z</div>
+    <div>
+      <h1>ZAURAK <span class="accent">Leads</span></h1>
+      <p class="sub">Prospection locale — Saint-Georges-d'Orques 34680</p>
+    </div>
+  </div>
+  <div class="actions">
+    <div class="view-toggle">
+      <button id="viewCards" class="view-btn active" title="Vue cartes">▦</button>
+      <button id="viewKanban" class="view-btn" title="Vue Kanban">▤</button>
+    </div>
+    <button id="prioBtn" class="btn btn-ghost" title="Trier par opportunité">🎯 Prioriser</button>
+    <button id="addLeadBtn" class="btn btn-ghost">+ Ajouter</button>
+    <button id="exportBtn" class="btn btn-gold">Exporter</button>
+    <div class="menu-wrap">
+      <button id="moreBtn" class="btn btn-ghost" title="Plus d'options">⋯</button>
+      <div id="moreMenu" class="more-menu hidden">
+        <button id="themeBtn" class="menu-item">
+          <span class="menu-icon">🌙</span>
+          <span class="menu-label">Mode sombre</span>
+        </button>
+        <button id="importBtn" class="menu-item">
+          <span class="menu-icon">📂</span>
+          <span class="menu-label">Importer CSV</span>
+        </button>
+        <button id="backupBtn" class="menu-item">
+          <span class="menu-icon">💾</span>
+          <span class="menu-label">Sauvegarder (JSON)</span>
+        </button>
+        <button id="restoreBtn" class="menu-item">
+          <span class="menu-icon">♻</span>
+          <span class="menu-label">Restaurer</span>
+        </button>
+      </div>
+    </div>
+    <input type="file" id="importFile" accept=".csv" style="display:none">
+    <input type="file" id="restoreFile" accept=".json" style="display:none">
+  </div>
+</header>
+
+<div class="main-layout">
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <h3>Vue d'ensemble</h3>
+      <button class="stat-btn active" data-status="">
+        <span class="stat-btn-label">Tous les leads</span>
+        <span class="stat-btn-value" id="statTotal">0</span>
+      </button>
+      <button class="stat-btn" data-status="nouveau">
+        <span class="stat-btn-label"><span class="dot dot-blue"></span>Nouveaux</span>
+        <span class="stat-btn-value" id="statNouveau">0</span>
+      </button>
+      <button class="stat-btn" data-status="contacte">
+        <span class="stat-btn-label"><span class="dot dot-yellow"></span>Contactés</span>
+        <span class="stat-btn-value" id="statContacte">0</span>
+      </button>
+      <button class="stat-btn" data-status="relance">
+        <span class="stat-btn-label"><span class="dot dot-orange"></span>Relancés</span>
+        <span class="stat-btn-value" id="statRelance">0</span>
+      </button>
+      <button class="stat-btn" data-status="client">
+        <span class="stat-btn-label"><span class="dot dot-green"></span>Clients</span>
+        <span class="stat-btn-value" id="statClient">0</span>
+      </button>
+      <button class="stat-btn" data-status="rejete">
+        <span class="stat-btn-label"><span class="dot dot-red"></span>Rejetés</span>
+        <span class="stat-btn-value" id="statRejete">0</span>
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Fraîcheur</h3>
+      <button class="cat-btn fresh-btn" data-fresh="">Tous</button>
+      <button class="cat-btn fresh-btn" data-fresh="new7">📅 Créés cette semaine</button>
+      <button class="cat-btn fresh-btn" data-fresh="cold14">❄ Froids (>14j)</button>
+      <button class="cat-btn fresh-btn" data-fresh="due">🔔 Tâches en retard</button>
+      <button class="cat-btn fresh-btn" data-fresh="today">⚡ À contacter aujourd'hui</button>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Calendrier</h3>
+      <div id="miniCalendar" class="mini-calendar"></div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Catégories</h3>
+      <button class="cat-btn active" data-category="">Toutes</button>
+      <button class="cat-btn" data-category="alimentation">🥖 Alimentation</button>
+      <button class="cat-btn" data-category="restauration">🍽 Restauration</button>
+      <button class="cat-btn" data-category="beaute">💆 Beauté</button>
+      <button class="cat-btn" data-category="artisan">🔧 Artisans</button>
+      <button class="cat-btn" data-category="commerce">🛍 Commerce</button>
+      <button class="cat-btn" data-category="vin">🍷 Vin</button>
+      <button class="cat-btn" data-category="service">⚙ Services</button>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Stats</h3>
+      <div class="donut-wrap">
+        <svg id="donutChart" viewBox="0 0 120 120" width="140" height="140"></svg>
+        <div class="donut-center">
+          <div class="donut-num" id="donutNum">0</div>
+          <div class="donut-label">leads</div>
+        </div>
+      </div>
+      <div class="mini-stat">
+        <span>Note moyenne</span>
+        <strong id="statNote">0.0</strong>
+      </div>
+      <div class="mini-stat">
+        <span>Total avis</span>
+        <strong id="statAvis">0</strong>
+      </div>
+      <div class="mini-stat">
+        <span>Taux conversion</span>
+        <strong id="statConv">0%</strong>
+      </div>
+      <div class="activity-chart-wrap">
+        <div class="activity-label">Activité (7 derniers jours)</div>
+        <svg id="activityChart" viewBox="0 0 200 60" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+  </aside>
+
+  <div class="content-area">
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="🔍 Rechercher un nom, type, adresse...">
+    </div>
+
+    <section id="tasksPanel" class="tasks-panel">
+      <div class="tasks-header">
+        <h2>📅 À faire cette semaine</h2>
+        <span class="tasks-count" id="tasksCount">0</span>
+      </div>
+      <div id="tasksList" class="tasks-list"></div>
+    </section>
+
+    <section id="mapSection">
+      <h2>📍 Carte des prospects</h2>
+      <div id="leadsMap"></div>
+    </section>
+
+    <main id="leadsGrid" class="leads-grid"></main>
+    <main id="kanbanBoard" class="kanban-board" style="display:none"></main>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Modal détails -->
+<div id="modal" class="modal hidden">
+  <div class="modal-content">
+    <button class="close-btn" id="closeModal">×</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Modal ajout -->
+<div id="addModal" class="modal hidden">
+  <div class="modal-content">
+    <button class="close-btn" id="closeAddModal">×</button>
+    <h2>Ajouter un lead</h2>
+    <form id="addForm">
+      <input name="nom" placeholder="Nom du business *" required>
+      <input name="type" placeholder="Type (ex: Restaurant)" required>
+      <select name="categorie" required>
+        <option value="">Catégorie *</option>
+        <option value="restauration">Restauration</option>
+        <option value="alimentation">Alimentation</option>
+        <option value="beaute">Beauté / Bien-être</option>
+        <option value="artisan">Artisans</option>
+        <option value="commerce">Commerce</option>
+        <option value="vin">Vin / Viticulture</option>
+        <option value="service">Services</option>
+      </select>
+      <input name="adresse" placeholder="Adresse">
+      <input name="telephone" placeholder="Téléphone">
+      <input name="email" placeholder="Email">
+      <input name="site" placeholder="Site web (laisser vide si aucun)">
+      <input name="note" type="number" step="0.1" min="0" max="5" placeholder="Note Google (0-5)">
+      <input name="nbAvis" type="number" placeholder="Nombre d'avis">
+      <textarea name="painPoints" placeholder="Pain points (séparés par des virgules)"></textarea>
+      <button type="submit" class="btn btn-gold">Ajouter</button>
+    </form>
+  </div>
+</div>
+
+<footer>
+  <p>ZAURAK Leads © 2026 — Outil de prospection locale</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
